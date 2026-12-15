@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Media + Files Gateway</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      .block {
+        border: 1px solid #ccc;
+        padding: 15px;
+        margin-bottom: 20px;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+      }
+      li {
+        margin: 5px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Медиа и файловый шлюз</h1>
+    <div class="block">
+      <h2>Плеер</h2>
+      <ul id="mediaList"></ul>
+      <video id="player" controls width="600" style="display: none"></video>
+      <audio id="audioPlayer" controls style="display: none"></audio>
+    </div>
+    <div class="block">
+      <h2>Архиватор</h2>
+      <form method="GET" action="/api/archive">
+        <ul id="fileList"></ul>
+        <button type="submit">Скачать ZIP</button>
+      </form>
+    </div>
+    <script>
+      async function loadMedia() {
+        const res = await fetch("/api/media");
+        const list = await res.json();
+        const ul = document.getElementById("mediaList");
+        ul.innerHTML = "";
+        for (const f of list) {
+          const li = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.textContent =
+            f.name + " (" + (f.size / 1024 / 1024).toFixed(2) + " MB)";
+          btn.onclick = () => playMedia(f.name);
+          li.appendChild(btn);
+          ul.appendChild(li);
+        }
+      }
+      function playMedia(name) {
+        const video = document.getElementById("player");
+        const audio = document.getElementById("audioPlayer");
+        const url = "/api/stream/" + encodeURIComponent(name);
+        const ext = name.split(".").pop().toLowerCase();
+        if (ext === "mp3") {
+          video.style.display = "none";
+          audio.style.display = "block";
+          audio.src = url;
+          audio.play();
+        } else {
+          audio.style.display = "none";
+          video.style.display = "block";
+          video.src = url;
+          video.play();
+        }
+      }
+      async function loadFiles() {
+        const res = await fetch("/api/files");
+        const list = await res.json();
+        const ul = document.getElementById("fileList");
+        ul.innerHTML = "";
+        for (const f of list) {
+          const li = document.createElement("li");
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.name = "files";
+          cb.value = f.name;
+          const label = document.createElement("label");
+          label.textContent =
+            " " + f.name + " (" + (f.size / 1024).toFixed(1) + " KB)";
+          li.appendChild(cb);
+          li.appendChild(label);
+          ul.appendChild(li);
+        }
+      }
+      loadMedia();
+      loadFiles();
+    </script>
+  </body>
+</html>
